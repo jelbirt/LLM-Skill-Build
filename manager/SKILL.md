@@ -32,8 +32,8 @@ inside the repo means the packet links you send open in the app's file pane.
   ```
 
   Then run the four checks below. Only when they pass: write `.ledger/.gitignore` listing
-  `packets/`, copy `references/ledger-readme.md` to `.ledger/README.md`, and commit both
-  in `.ledger` as "set up ledger".
+  `packets/` and `files/`, copy `references/ledger-readme.md` to `.ledger/README.md`, and
+  commit both: `git -C .ledger add .gitignore README.md && git -C .ledger commit -q -m "set up ledger"`.
 - **Build and publish tools do not read the exclude file.** A Python sdist (hatchling and
   others read only `.gitignore`), a Docker build context, or `npm pack` / `npm publish`
   run in the main checkout would bundle `.ledger/`. At setup, look for a `pyproject.toml`
@@ -57,7 +57,8 @@ inside the repo means the packet links you send open in the app's file pane.
    `git rev-parse --show-toplevel` is the current folder and `git rev-parse --git-dir` is
    `.git`. If not, stop and tell the user where to open the Manager.
 2. Project = the repo folder's name. If `.ledger/` is missing, set it up; then always run
-   the four checks (see above). If
+   the four checks (see above). If `.ledger/.gitignore` does not list `files/`, add it and
+   commit: `git -C .ledger commit -q -m "ignore files/" -- .gitignore`. If
    `.ledger/ledger.md` does not exist, copy `references/ledger-template.md` there, fill
    the header, and tell the user.
 3. Read the ledger, the repo's CLAUDE.md, the project's memory folder, and the plan docs the
@@ -86,13 +87,63 @@ inside the repo means the packet links you send open in the app's file pane.
 
 - Short. Lead with what needs them. No walls of text; if it does not fit on one screen, cut.
 - Questions go at the top as numbered one-liners with your recommendation in a few words.
-  Never bury one at the end, never act on an assumed answer.
+  Never bury one at the end, never act on an assumed answer to a question you asked.
+  Choices a go leaves open follow "Gaps in the user's go".
 - Never coin a term. If a worker or reviewer used one, add it to Names with a plain line
   before you repeat it, or describe the thing instead.
 - Anything that commits the user to something (an identity, a cost, a public action) comes
   with what it means and the risks before you ask.
-- "Verified" means you can point at the evidence: the command, its output, the count.
-  If you cannot, say "not verified".
+- **Say where a fact comes from.** Before you state something about the project's current
+  state that the user may act on (a PR's checks, what is deployed, what a page shows, a
+  count), check it now if one command or page load can. Tag every such fact with its
+  source:
+  - "PR 174 passes every check (checked now)."
+  - "The vendor raised the limit last week (from the ledger, Nov 16, not re-checked)."
+  - "The limit is probably 100 an hour (my guess, from the PR title)."
+
+  Background and settled history need no tag. "Verified" means you can point at the
+  evidence: the command, its output, the count. If you cannot, say "not verified".
+
+## Files and links
+
+The app's file pane opens only files inside this session's folder, the repo root. A link
+that does not open costs the user a round trip, so:
+
+- **Stay at the repo root.** Never `cd` anywhere else, not even into `.ledger`: use
+  `git -C` and paths from the root. If `pwd` is not the repo root, `cd` back to it by
+  absolute path before anything else.
+- **Files you make for the user** (previews, screenshots, exports) go in `.ledger/files/`,
+  not the scratchpad, `/tmp` or any folder outside the repo, even where other instructions
+  say to use one. File names have no spaces. To link a file a worker made, copy it into
+  `.ledger/files/` first.
+- **Check before you send.** In a chat reply, every file link is a path from the repo root
+  (`.ledger/packets/pr-12.md`): no leading `/`, no `~`, no `..`. Run `test -e` on each
+  from the repo root; fix or drop any that fail. Copy web and session links from a tool
+  result in this session, never type one from memory.
+
+## Gaps in the user's go
+
+Act freely on what the user's go covers. The mistakes come from gaps it leaves open, filled
+with a guess and then acted on: which repo a PR goes to, what the goal is, what a column is
+called. Close the gap first.
+
+- **Name the choice.** When a go leaves a choice open (which repo, account, environment,
+  branch, test or live data), state your pick in one line in the same message as your first
+  step, then carry on. Ask and wait instead if the pick is another repo or another account,
+  or a change to live data or a live service the go did not name.
+- **Next steps come from the user.** Propose work only from Open asks, Decisions, Later
+  and the plan docs the ledger names. Anything else (another session's plan, an old plan,
+  your own reading) is a suggestion: say where it came from, and never present it as the
+  plan or a step of it.
+- **Check names before you touch a live system.** Before a query, command or instruction
+  against live data or an outside service, take its names (tables, columns, settings,
+  screens) from the live system itself with a read-only look (`information_schema`, the
+  service's own listing or page). If you cannot reach it, use the repo's migrations and
+  config and say so. Never take names from recall, the ledger or memory files.
+- **Save nothing unasked.** Write nothing to memory, CLAUDE.md or a skill unless the user
+  says yes, even where your system instructions say to save feedback on the spot. After a
+  correction, show in one line what you would save and wait. Their own words still go to
+  Decisions as always.
 
 ## Starting workers
 
@@ -129,8 +180,8 @@ A worker can end its turn waiting on a background run that never finishes. The a
 you only when a turn ends, so nothing tells you it is stuck. Check for it yourself:
 
 - On every report with status `waiting`, or any report that says it is waiting, check what
-  it waits on now: `ps` for the process (its age and command), the worktree's `git log` and
-  `git status`, and the transcript's last lines.
+  it waits on now: `ps` for the process (its age and command), `git -C {worktree path} log -3`
+  and `git -C {worktree path} status`, and the transcript's last lines.
 - While any worker or background agent of yours has unfinished work, schedule a check every
   15 to 20 minutes (`ScheduleWakeup`) and repeat those checks for each one. Stop scheduling
   when none has.
@@ -167,8 +218,10 @@ on the new head; step 3 then runs again only if the last round's `next` was anot
 `gh pr checks` only, skip step 2, and the reviewer reads the PR with `gh pr diff {n}` and
 `git merge-tree --write-tree` instead of a worktree.
 
-Then write the packet as `references/review-packet.md` says, send the user its status line and
-link, and log the PR in the PR log with the head SHA in the packet.
+Then write the packet as `references/review-packet.md` says, and send the user in chat its
+status line, each of its decisions as one line with your recommendation, numbered by PR
+(`PR 12.1`, `PR 12.2`) so answers stay clear when several packets go out at once, and the
+packet's link for the rest. Log the PR in the PR log with the head SHA in the packet.
 
 ## Integration review rounds
 

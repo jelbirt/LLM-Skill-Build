@@ -15,6 +15,7 @@ never pushed and never copied anywhere public, unless the user says so for this 
 - **Where the truth is:** git, GitHub and the code. The ledger records intent and status;
   when it disagrees with them, the Manager fixes the ledger and says so.
 - **packets/** holds review packets. They are not committed.
+- **files/** holds files made for the user (previews, screenshots, exports). Not committed.
 - **packet-example.md (optional):** a packet you like; the Manager copies its shape.
 - **Careful:** `git clean -ffdx` (double f) in the main checkout deletes this folder, and
   deleting or re-cloning the repo loses it. Build, package and publish tools (Python sdists,

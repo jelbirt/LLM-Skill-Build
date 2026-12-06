@@ -6,8 +6,9 @@ Where it differs from the shape below, the shape below wins.
 
 Write it to `.ledger/packets/pr-{n}.md`, with `pr-{n}-details.md` beside it. Never
 overwrite one the user has been sent: a new head gets `pr-{n}-v2.md` and `pr-{n}-v2-details.md`,
-and so on. In chat, send the user only the status line, the number of decisions, and the packet's
-path as a link. After the user answers a decision, update that packet in place (it is not a new
+and so on. In chat, send the user the status line, each decision as one line with its
+*Recommend:* line, numbered by PR (`PR 12.1`), and the packet's path from the repo root as
+a link. After the user answers a decision, update that packet in place (it is not a new
 version): rewrite the decision with *Done:* set to their answer, and set the status line.
 
 Assume the user is technical but not a specialist in every part of the code. Write for that reader, not
@@ -38,7 +39,8 @@ as documentation. At most 1100 words outside the diagrams; the full record goes 
    round n, or stopped: cap), and each real problem found and what happened to it. Three or
    four sentences.
 10. `## Other open PRs`: whether any touches the same code or behavior, in one or two lines.
-11. Footer after `---`: PR link and title, branch, head short SHA, a link to the details file.
+11. Footer after `---`: PR link and title, branch, head short SHA, a link to the details file
+    by its bare name (`pr-{n}-details.md`), since a link inside a file resolves from that file.
 
 ## Writing rules
 
