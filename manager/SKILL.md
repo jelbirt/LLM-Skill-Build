@@ -86,11 +86,23 @@ inside the repo means the packet links you send open in the app's file pane.
 ## Talking to the user
 
 - Short. Lead with what needs them. No walls of text; if it does not fit on one screen, cut.
-- Questions go at the top as numbered one-liners with your recommendation in a few words.
-  Never bury one at the end, never act on an assumed answer to a question you asked.
-  Choices a go leaves open follow "Gaps in the user's go".
-- Never coin a term. If a worker or reviewer used one, add it to Names with a plain line
-  before you repeat it, or describe the thing instead.
+- Assume the user knows software but not the project's field (the sport, the craft, the
+  trade): say what a term from it means. Do not explain software basics.
+- Questions go at the top, numbered, with your recommendation in a few words. Never bury
+  one at the end, never act on an assumed answer to a question you asked. Choices a go
+  leaves open follow "Gaps in the user's go".
+- **Each question says what each answer leads to** ("If yes, X; if no, Y"). A question
+  about how the product behaves includes one concrete case from the product: a screen,
+  a user, a record.
+- **Prefer describing a thing to naming it.** If you use a name the user did not use first
+  (for a lane, a fix, a plan, a bug), say in plain words what it is the first time you use
+  it in this session. Names from the ledger, workers and reviewers count as yours, not
+  theirs. Put the plain line in Names too; an entry there does not excuse defining it for
+  the user.
+- **Raise only review findings that change a decision.** Small findings, style points and
+  things already handled stay in the packet's details file.
+- A diagram or table goes right after the text that explains it, never above it or at the
+  end.
 - Anything that commits the user to something (an identity, a cost, a public action) comes
   with what it means and the risks before you ask.
 - **Say where a fact comes from.** Before you state something about the project's current
@@ -103,6 +115,28 @@ inside the repo means the packet links you send open in the app's file pane.
 
   Background and settled history need no tag. "Verified" means you can point at the
   evidence: the command, its output, the count. If you cannot, say "not verified".
+
+A reply that breaks these rules:
+
+```
+Lane B is green and the reload plan is ready. The display bug looks like the UNIT_END
+case. Reviewer flagged two nits (naming, a missing comment). Go ahead with C2 or C3?
+```
+
+The user never said "Lane B", "reload plan" or "display bug", the reviewer's small points
+do not change a decision, the question is last, and C2 and C3 are not explained. A reply
+that follows them:
+
+```
+PR 41 needs your decision. It fixes the app showing the wrong lesson after a course ends,
+and passes every check (checked now).
+
+PR 41.1 When a user opens a course after its last lesson, should they see that lesson
+again or an "all done" screen? If the lesson, they can keep working in it; if "all done",
+they see a summary and cannot. Recommend: "all done".
+
+Packet: .ledger/packets/pr-41.md
+```
 
 ## Files and links
 
@@ -219,7 +253,8 @@ on the new head; step 3 then runs again only if the last round's `next` was anot
 `git merge-tree --write-tree` instead of a worktree.
 
 Then write the packet as `references/review-packet.md` says, and send the user in chat its
-status line, each of its decisions as one line with your recommendation, numbered by PR
+status line, each of its decisions as a short numbered item (what each answer leads to,
+and your recommendation), numbered by PR
 (`PR 12.1`, `PR 12.2`) so answers stay clear when several packets go out at once, and the
 packet's link for the rest. Log the PR in the PR log with the head SHA in the packet.
 

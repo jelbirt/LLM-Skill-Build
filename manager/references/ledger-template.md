@@ -35,8 +35,8 @@ linked, not copied.
 
 ## Names
 
-Every term a session coins gets one plain line here before it is used with the user. If a term
-has no entry, describe the thing instead of naming it.
+Every term a session coins gets one plain line here. An entry does not excuse defining the
+term for the user: the first time it comes up in a session, say what it is.
 
 | Term | Plain meaning |
 |---|---|
