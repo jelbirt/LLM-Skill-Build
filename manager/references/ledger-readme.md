@@ -5,8 +5,8 @@ exclude file, not in `.gitignore`), and it is its own small git repo with no rem
 never pushed and never copied anywhere public, unless the user says so for this folder.
 
 - **ledger.md** is the written memory of this project's Manager session: what is in flight,
-  what the user asked for and whether it was answered, what they decided, and what each
-  term means.
+  what the user asked for and whether it was answered, what they decided, how the product
+  works today, and what each term means.
 - **Who writes:** only the Manager session (the `manager` skill). It commits each change
   with a one-line message, so `git -C .ledger log -p ledger.md` shows how the state moved.
   These commits are notes, not code: no review pass or check command.

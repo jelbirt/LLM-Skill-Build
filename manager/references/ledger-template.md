@@ -6,6 +6,19 @@
 - Ask session: not started
 - Last checked against git and GitHub: <date>
 
+## Right now
+
+Rewritten at the end of any Manager turn where it changed, so a new Manager session can pick
+up from here with no handoff prompt. At most ten lines.
+
+- Manager: one session writes this ledger at a time (see the header).
+- In the middle of: <what the user and the Manager were working through, and the last
+  question or step>
+- Running: <workers and what each is doing; background runs, local servers, browser tabs,
+  each with how to check it (session id, PID, port)>
+- Next: <what the Manager was about to do>
+- Updated: <date and time>
+
 ## Open asks
 
 The user's requests, word for word, in the order they made them. An ask closes only with a pointer
@@ -25,6 +38,16 @@ Numbered one-line questions. Each says what is blocked until they answer.
 
 | Name | Session | Branch | PR | Status | Next step |
 |---|---|---|---|---|---|
+
+## How it works now
+
+The product as it is today, one fact per line, each ending with its source: (the user,
+<date>), (checked in code or live, <date>), (merged in PR n), (the user asked, <date>, not
+re-checked) or (from notes, <date>, not re-checked). Lines from the user, a check or a
+merged PR win over plan docs and memory where they disagree. See the skill's "How it
+works now".
+
+- <fact> (<source>)
 
 ## Decisions
 

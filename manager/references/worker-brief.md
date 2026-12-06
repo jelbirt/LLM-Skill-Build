@@ -14,6 +14,7 @@ TASK: <one or two sentences, what and why>
 FILES: <the files or areas this touches; anything outside needs the Manager's OK>
 DONE WHEN: <observable result: tests, behavior, numbers>
 DECIDED ALREADY: <ledger Decisions that bear on this, in the user's words; private, see WORK>
+HOW IT WORKS: <How it works now lines that bear on this task, with their sources>
 NAMES: <ledger Names this task uses, one line each>
 RULES: <binding rules from project memory or the plan docs, or "none">
 NOT YOURS: merging, changing scope, adding rules or plan items, editing the ledger or plan
@@ -24,8 +25,8 @@ WORK: one branch and one PR in this worktree. Run the repo's check command befor
 commit and check its exit code. Before pushing, run one review pass on the full branch diff
 (a code-reviewer agent, or `/code-review`) and fix its confirmed findings in follow-up
 commits. Then push and open the PR. Commits and the PR body: decisions first, no Claude or
-tool attribution lines, no em dashes, and never quote this brief's DECIDED ALREADY or NAMES
-text; describe the change in your own words.
+tool attribution lines, no em dashes, and never quote this brief's DECIDED ALREADY, HOW IT WORKS
+or NAMES text; describe the change in your own words.
 CHECKS: run the check command and any browser suite bare, so the exit code you read is its
 own: nothing after it such as `; echo $?`, `| tail` or `|| true`. A timeout in a file you
 did not touch is still a failure. Run the whole check command once more and say so in your

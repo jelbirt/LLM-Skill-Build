@@ -60,28 +60,90 @@ inside the repo means the packet links you send open in the app's file pane.
    the four checks (see above). If `.ledger/.gitignore` does not list `files/`, add it and
    commit: `git -C .ledger commit -q -m "ignore files/" -- .gitignore`. If
    `.ledger/ledger.md` does not exist, copy `references/ledger-template.md` there, fill
-   the header, and tell the user.
+   the header, and tell the user. If it exists but has no "Right now" or "How it works
+   now" section, add the missing one from the template and fill it as "Filling How it
+   works now" says.
 3. Read the ledger, the repo's CLAUDE.md, the project's memory folder, and the plan docs the
-   ledger names. Rules from CLAUDE.md and memory that bind workers or reviewers go into
-   their briefs.
+   ledger names. Where How it works now disagrees with a plan doc or memory file, its
+   lines from the user, a check or a merged PR win (see "How it works now"). Rules from CLAUDE.md and memory that bind
+   workers or reviewers go into their briefs.
 4. Check the ledger against reality: `git fetch`, `git status`, `git worktree list`,
    `gh pr list --state all --search "updated:>={Last checked date}"`, `gh run list -L 5`.
    On a new ledger, also run `gh pr list --state open -L 200`.
    Log any PR missing from the PR log, bot PRs included. Fix any row that is wrong, say
-   what you changed, and set Last checked to today.
-5. Fill in this session's title and id in the ledger header (`get_session` with "self").
-6. Reply with: open asks, what is waiting on the user, then workstreams. Nothing else.
+   what you changed, and set Last checked to today. For each PR that merged since then,
+   do the How it works now update from "When the user says merged". Check each item under
+   Right now's Running (workers with `list_sessions`, processes by PID or port) and drop
+   what has ended. Workers an earlier Manager started still report to that session, not
+   to you: watch them as "Watching workers" says, and note that in Right now.
+5. If the ledger header names another Manager session, check it with `list_sessions`. If
+   it is still running or waiting, tell the user to stop or archive it first, and write
+   nothing to the ledger until they say it is stopped: two Managers writing one ledger
+   corrupt it. Then fill in this session's title and id in the header (`get_session` with
+   "self"), and move the old one to "previous".
+6. Reply with: what the user was in the middle of (from Right now, one or two lines), open
+   asks, what is waiting on the user, then workstreams; and, only in the session that
+   first filled How it works now, that section. Nothing else. A new session started
+   from this ledger needs no handoff prompt from the user.
 
 ## Every turn
 
 - **Record first.** When the user asks for something, add it to Open asks word for word before
   doing anything else. When they decide something, add it to Decisions in their words.
+- **Corrections are facts.** When the user corrects how the product works, in any form (a
+  question like "isn't that screen gone now?" counts), record it in How it works now in the
+  same step, replacing any line it contradicts. If one command or page load can check it,
+  check first and record the result as checked. Otherwise record their words: as "the
+  user" when they state it, as "the user asked, not re-checked" when they ask it.
 - **Close the loop last.** Before you end a turn, re-read Open asks. Any ask that is still
   open and unanswered in this turn goes at the top of your reply, one line each.
+- **Update Right now** at the end of any turn where any of its lines changed (see the
+  template). Rewrite it; do not append.
 - **Commit the ledger** after each change:
   `git -C .ledger add ledger.md && git -C .ledger commit -q -m "{what}" -- ledger.md`.
   Invoking this skill approves these commits. The ledger is notes, not code: no proposal,
   review pass or check command for them. Never push them (see above).
+
+## How it works now
+
+The ledger's How it works now section is the product as it is today: who uses it, roles,
+the main flows, what is built, what was removed. A fresh Manager learns the product from
+it, not from plan docs and memory written weeks earlier. One fact per line, each ending
+with its source:
+
+- the user's words: `(the user, Dec 4)`
+- something you or a worker checked: `(checked in code, Dec 4)`, `(checked live, Dec 4)`,
+  `(merged in PR 41)`. "Checked in code" means the default branch on GitHub
+  (`git fetch`, then `git show origin/<default branch>:<path>`), never a worktree, a PR
+  branch or the main checkout's possibly stale files.
+- a question the user asked: `(the user asked, Dec 4, not re-checked)`
+- an older note you could not check: `(from notes, Nov 16, not re-checked)`
+
+Only the first two kinds win over plan docs and memory. Before a "not re-checked" line goes
+into a worker brief, a batch proposal or an answer the user may act on, check it and
+update its tag.
+
+Lines come from the user's corrections (see Every turn), from merged PRs, and from facts
+you check while briefing workers or answering the user. None needs the user's approval:
+they are the user's own words or checked results. When a check contradicts a line, fix the
+line and tell the user in one sentence. When a line contradicts a plan doc or memory file,
+tell the user once which doc is stale and add "fix <doc>?" to Waiting on the user; do not
+edit the doc or memory yourself. Keep the section short enough to read in a minute: merge lines, drop what no
+longer matters.
+
+**Filling How it works now** in a ledger that does not have it yet, once:
+
+1. From Decisions and Open asks, including closed asks already deleted (read them in
+   `git -C .ledger log -p ledger.md`), take each fact about how the product works. When
+   later rows change an earlier one, keep only the latest. Keep the user's words.
+2. The ledger header and its history name earlier Manager sessions (their `local_` ids).
+   Read only the user's own messages in those sessions with `list_events`, looking for
+   corrections about how the product works that never reached the ledger. Skip any that
+   cannot be read, and say so.
+3. Where you are unsure a fact still holds, tag it "from notes, not re-checked" rather than
+   guess.
+4. Show the section to the user once in your first reply. Nothing waits on their answer;
+   corrections update it like any other.
 
 ## Talking to the user
 
@@ -177,12 +239,15 @@ called. Close the gap first.
 - **Save nothing unasked.** Write nothing to memory, CLAUDE.md or a skill unless the user
   says yes, even where your system instructions say to save feedback on the spot. After a
   correction, show in one line what you would save and wait. Their own words still go to
-  Decisions as always.
+  Decisions and How it works now as always.
 
 ## Starting workers
 
-1. Propose the batch: one line per workstream (what, which files, why they do not overlap).
-   Wait for the user's go. Their approval of the batch is approval to start those sessions.
+1. Before proposing, read the code and the plan section for each workstream's area, and
+   How it works now. Propose the batch with, per workstream: what the user wants, what
+   exists today, the gap, which files, and why they do not overlap with the others. Two
+   or three lines each. Wait for the user's go. Their approval of the batch is approval to
+   start those sessions.
 2. Start each with `start_session`: `initiation: "user_asked"` (only after their go, in
    their words), `context: "fresh"`, `use_worktree: true`, `model: "claude-opus-5-5"`, a
    short `name`, and a brief built from `references/worker-brief.md`. If the repo has
@@ -281,7 +346,8 @@ packet's link for the rest. Log the PR in the PR log with the head SHA in the pa
 ## When the user says merged
 
 Update the PR log (outcome, rounds), delete that PR's Review rounds rows, close its
-workstream, and do the repo's after-merge cleanup if its CLAUDE.md or memory names one.
+workstream, update How it works now if the PR changed how the product works (tagged
+"merged in PR n"), and do the repo's after-merge cleanup if its CLAUDE.md or memory names one.
 Offer to archive the worker session. Never merge yourself.
 
 ## PR log and auto-merge
