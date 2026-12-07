@@ -22,7 +22,9 @@
 #   * Newly pinned repos are appended after the last pinned row.
 #   * The first column is the repo link and the second its description. A
 #     table may have more columns: a generated row keeps whatever its extra
-#     cells hold, and a new row leaves them empty for a human to fill.
+#     cells hold, and a new row leaves them empty for a human to fill. Every
+#     run warns about an extra cell that is still empty, and about cells past
+#     the header's last column, which GitHub hides and a refresh drops.
 #
 # Exit status: 0 success (see the RESULT line), 1 error.
 # Requires bash 4+, gh, and diffutils.
@@ -254,7 +256,7 @@ header_names=("${cells[@]}")
 # A generated row: link text is the repo (owner/name when someone else owns it),
 # cell text is its GitHub description. Table cells are single-line, pipe-delimited.
 # Columns past the second are not the script's: given the row being refreshed,
-# its extra cells are kept as written; a new row leaves them empty.
+# its extra cells are kept; a new row leaves them empty.
 render_row() {
   local key="$1" old="${2:-}" cell extra='' i
   cell="$(printf '%s' "${pin_desc[$key]}" | tr '\t\r\n' '   ' | sed 's/|/\\|/g; s/  */ /g; s/^ //; s/ $//')"
@@ -273,6 +275,24 @@ empty_columns() {
     [ -n "${cells[$i]:-}" ] || names="$names${names:+, }\"${header_names[$i]}\""
   done
   printf '%s' "$names"
+}
+
+# Cells past the header's last column. GitHub does not show them, and a refresh
+# drops them, so the run says which ones go.
+dropped_cells() {
+  local i out=''
+  row_cells "$1"
+  for ((i = ncols; i < ${#cells[@]}; i++)); do out="$out${out:+, }\"${cells[$i]}\""; done
+  printf '%s' "$out"
+}
+
+# 0 when two rows have the same link and description cells, whatever their
+# other cells hold.
+same_link_and_description() {
+  local a0 a1
+  row_cells "$1"; a0="${cells[0]}"; a1="${cells[1]:-}"
+  row_cells "$2"
+  [ "$a0" = "${cells[0]}" ] && [ "$a1" = "${cells[1]:-}" ]
 }
 
 # Look up a possibly-empty key without tripping "bad array subscript".
@@ -315,10 +335,14 @@ for i in "${!row_line[@]}"; do
     if [ "${row_synced[$i]}" -eq 1 ]; then
       rendered="$(render_row "$key" "$line")"
       out+=("$rendered")
+      dropped="$(dropped_cells "$line")"
+      [ -n "$dropped" ] && warns="$warns  warn    $label has more cells than the header has columns; this sync drops $dropped"$'\n'
       gaps="$(empty_columns "$rendered")"
       [ -n "$gaps" ] && warns="$warns  warn    $label has nothing in $gaps; fill it in by hand, and later syncs keep what you write there"$'\n'
       if [ "$rendered" = "$line" ]; then
         plan="$plan  same    $label"$'\n'
+      elif same_link_and_description "$line" "$rendered"; then
+        plan="$plan  sync    $label (reformatted to fit the table's columns; description unchanged)"$'\n'
       else
         plan="$plan  sync    $label (refreshed from its GitHub description)"$'\n'
       fi
