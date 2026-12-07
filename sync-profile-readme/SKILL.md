@@ -20,7 +20,7 @@ single HTML comment that GitHub never renders:
 
 | Kind | Marked with | On every run |
 | :--- | :---------- | :----------- |
-| **Generated** | `<!-- synced -->` | Rewritten from the repo's GitHub description |
+| **Generated** | `<!-- synced -->` | Link and description rewritten from GitHub; further columns kept |
 | **Hand-written** | nothing | Left exactly as written |
 | **Unpinned** | either | Kept in place and reported — never deleted |
 
@@ -47,9 +47,12 @@ re-run.
    name, in plain language:
    - rows being **added** because a repo was newly pinned,
    - rows being **refreshed** because a description changed upstream,
+   - rows only **reformatted** to fit the table's columns (description
+     unchanged),
    - any repo **in the table but no longer pinned** — say it is being kept and
      that removing it is their call, not the tool's,
-   - every `warn` line (archived repo, missing description, duplicate row).
+   - every `warn` line (archived repo, missing description, duplicate row,
+     empty extra column, cells past the header's last column).
 
 3. **Stop and get confirmation.** Never apply without it. If the run reports
    `RESULT: no-changes`, say so and stop — there is nothing to confirm.
@@ -91,6 +94,13 @@ uninvited. Show them where the markers go and let them place them.
   header and separator rows live *inside* the region and are preserved verbatim,
   so a customized column heading survives — do not move them above the start
   marker, which would make the region unparseable.
+- The first column is the repo link and the second its description; those two
+  are the script's. A table may have more columns (say, "Built with"): a
+  generated row keeps whatever its extra cells hold on every refresh, and a
+  newly added row leaves them empty. Every run warns about an extra cell that
+  is still empty, so it gets filled in by hand. Cells past the header's last
+  column (often an unescaped `|` inside a cell) are hidden by GitHub and
+  dropped on refresh, with a `warn` naming them; escape a literal pipe as `\|`.
 - A repo's GitHub description is the source of truth for generated rows. If a
   row's wording is wrong, fix the repo's About field and re-run; hand-edit the
   row only when it deserves prose the description should not carry.
