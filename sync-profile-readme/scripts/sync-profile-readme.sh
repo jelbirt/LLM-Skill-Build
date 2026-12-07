@@ -20,6 +20,9 @@
 #   * No row is ever deleted. A repo that is no longer pinned keeps its row and
 #     is reported, so removing it stays an explicit human edit.
 #   * Newly pinned repos are appended after the last pinned row.
+#   * The first column is the repo link and the second its description. A
+#     table may have more columns: a generated row keeps whatever its extra
+#     cells hold, and a new row leaves them empty for a human to fill.
 #
 # Exit status: 0 success (see the RESULT line), 1 error.
 # Requires bash 4+, gh, and diffutils.
@@ -220,15 +223,56 @@ elif [ -z "$separator" ]; then
       "add a row like '$DEFAULT_SEPARATOR' under the header"
 fi
 
+# Split a table row into its trimmed cells, left in the global array `cells`.
+# An escaped pipe (\|) stays inside its cell.
+cells=()
+trim() { local t="$1"; t="${t#"${t%%[![:space:]]*}"}"; printf '%s' "${t%"${t##*[![:space:]]}"}"; }
+row_cells() {
+  local s cell='' ch i
+  s="$(trim "${1%$'\r'}")"
+  [ "${s:0:1}" = "|" ] && s="${s:1}"
+  [ "${s: -1}" = "|" ] && [ "${s: -2:1}" != "\\" ] && s="${s%|}"
+  cells=()
+  for ((i = 0; i < ${#s}; i++)); do
+    ch="${s:i:1}"
+    if [ "$ch" = "\\" ] && [ "${s:i+1:1}" = "|" ]; then cell+='\|'; i=$((i + 1)); continue; fi
+    if [ "$ch" = "|" ]; then cells+=("$(trim "$cell")"); cell=''; continue; fi
+    cell+="$ch"
+  done
+  cells+=("$(trim "$cell")")
+}
+
+# The script writes the first two columns; any further ones belong to the human.
+row_cells "$header"
+ncols="${#cells[@]}"
+header_names=("${cells[@]}")
+[ "$ncols" -ge 2 ] || die "the table in the managed region has fewer than two columns" \
+  "use a header with a project column and a description column, like '$DEFAULT_HEADER'"
+
 # --- build the new table -----------------------------------------------------
 
 # A generated row: link text is the repo (owner/name when someone else owns it),
 # cell text is its GitHub description. Table cells are single-line, pipe-delimited.
+# Columns past the second are not the script's: given the row being refreshed,
+# its extra cells are kept as written; a new row leaves them empty.
 render_row() {
-  local key="$1" cell
+  local key="$1" old="${2:-}" cell extra='' i
   cell="$(printf '%s' "${pin_desc[$key]}" | tr '\t\r\n' '   ' | sed 's/|/\\|/g; s/  */ /g; s/^ //; s/ $//')"
   [ -n "$cell" ] || cell='—'
-  printf '| [%s](%s) | %s %s |%s' "${pin_label[$key]}" "${pin_url[$key]}" "$cell" "$SYNCED_MARKER" "$cr"
+  cells=()
+  [ -n "$old" ] && row_cells "$old"
+  for ((i = 2; i < ncols; i++)); do extra="$extra ${cells[$i]:+${cells[$i]} }|"; done
+  printf '| [%s](%s) | %s %s |%s%s' "${pin_label[$key]}" "${pin_url[$key]}" "$cell" "$SYNCED_MARKER" "$extra" "$cr"
+}
+
+# The headings of the extra columns (third onward) a generated row leaves empty.
+empty_columns() {
+  local i names=''
+  row_cells "$1"
+  for ((i = 2; i < ncols; i++)); do
+    [ -n "${cells[$i]:-}" ] || names="$names${names:+, }\"${header_names[$i]}\""
+  done
+  printf '%s' "$names"
 }
 
 # Look up a possibly-empty key without tripping "bad array subscript".
@@ -247,8 +291,11 @@ for key in "${pin_order[@]}"; do
   found=0
   for rk in ${row_key[@]+"${row_key[@]}"}; do [ "$rk" = "$key" ] && { found=1; break; }; done
   [ "$found" -eq 1 ] && continue
-  new_rows+=("$(render_row "$key")")
+  row="$(render_row "$key")"
+  new_rows+=("$row")
   plan="$plan  add     ${pin_label[$key]} (newly pinned)"$'\n'
+  gaps="$(empty_columns "$row")"
+  [ -n "$gaps" ] && warns="$warns  warn    ${pin_label[$key]} has nothing in $gaps; fill it in by hand, and later syncs keep what you write there"$'\n'
   [ -n "${pin_desc[$key]}" ] || warns="$warns  warn    ${pin_label[$key]} has no GitHub description — write one in the repo's About field, or hand-write the row"$'\n'
 done
 
@@ -266,8 +313,10 @@ for i in "${!row_line[@]}"; do
 
   if [ -n "$pinned" ]; then
     if [ "${row_synced[$i]}" -eq 1 ]; then
-      rendered="$(render_row "$key")"
+      rendered="$(render_row "$key" "$line")"
       out+=("$rendered")
+      gaps="$(empty_columns "$rendered")"
+      [ -n "$gaps" ] && warns="$warns  warn    $label has nothing in $gaps; fill it in by hand, and later syncs keep what you write there"$'\n'
       if [ "$rendered" = "$line" ]; then
         plan="$plan  same    $label"$'\n'
       else
