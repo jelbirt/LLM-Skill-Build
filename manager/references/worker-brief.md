@@ -36,6 +36,9 @@ from different sessions wait in line instead of overloading the machine. flock r
 command's own exit code. A check of several commands goes in one `sh -c '...'` after the
 lock. Run them with the Bash tool's background option, since the wait can outlast a
 foreground run.
+Never put anything in front of `git commit`: no flock, time, env, nice or chained
+command. A commit hook must see `git commit` as the command, and a wrapper can hide the
+commit from it, so the hook's checks never run.
 WAITING: never poll with `pgrep`. Run a check in the foreground, or with the Bash tool's
 background option, which wakes you when it exits. To wait on a process you did not start,
 use its PID: `while kill -0 "$pid" 2>/dev/null; do sleep 10; done`.
