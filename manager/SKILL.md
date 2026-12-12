@@ -76,11 +76,21 @@ inside the repo means the packet links you send open in the app's file pane.
    Right now's Running (workers with `list_sessions`, processes by PID or port) and drop
    what has ended. Workers an earlier Manager started still report to that session, not
    to you: watch them as "Watching workers" says, and note that in Right now.
-5. If the ledger header names another Manager session, check it with `list_sessions`. If
-   it is still running or waiting, tell the user to stop or archive it first, and write
-   nothing to the ledger until they say it is stopped: two Managers writing one ledger
-   corrupt it. Then fill in this session's title and id in the header (`get_session` with
-   "self"), and move the old one to "previous".
+5. Before writing anything in step 4, check every Manager session the ledger header names
+   (current and previous) with `list_sessions`. Each one that shows `live: true` must be
+   archived before you write to the ledger: two Managers writing one ledger corrupt it,
+   and stopping one is not enough, because the app wakes a Manager each time a worker it
+   started ends a turn, and it then rereads its whole context and may write. Archiving a
+   Manager also archives every worker it started that is idle with no open PR of its own,
+   so in this order: (a) list the workers each old Manager started (rows whose `startedBy`
+   is that Manager) and call `get_session` on each; (b) to each one whose workstream is
+   still open in Workstreams and that does not show `detached: true`, send a message, with
+   `notify_when_idle`, asking it to run `mcp__ccd_session_mgmt__detach_session` with
+   session_id "self" (the error "already a top-level session" means it is already
+   detached), and call `get_session` again once it goes idle; (c) ask the user once to
+   archive the old Managers, with any worker whose workstream is closed, and archive them
+   on their yes. Then fill in this session's title and id in the header (`get_session`
+   with "self"), and move each old Manager to "previous", noting that it was archived.
 6. Reply with: what the user was in the middle of (from Right now, one or two lines), open
    asks, what is waiting on the user, then workstreams; and, only in the session that
    first filled How it works now, that section. Nothing else. A new session started
