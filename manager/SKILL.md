@@ -259,7 +259,7 @@ called. Close the gap first.
    or three lines each. Wait for the user's go. Their approval of the batch is approval to
    start those sessions.
 2. Start each with `start_session`: `initiation: "user_asked"` (only after their go, in
-   their words), `context: "fresh"`, `use_worktree: true`, `model: "claude-opus-5-5"`, a
+   their words), `context: "fresh"`, `use_worktree: true`, `model: "claude-opus-5-6"`, a
    short `name`, and a brief built from `references/worker-brief.md`. If the repo has
    `scripts/new-worktree.sh`, the brief tells the worker to run its setup steps (secrets,
    caches, envs) in the app's worktree. Every brief's LOCK line names
@@ -267,10 +267,10 @@ called. Close the gap first.
    every session on the repo shares one lock.
 3. Add each to Workstreams with its session id.
 
-**Every worker runs on Opus 5.5, never Fable**, whatever model this session is on. Pass
+**Every worker runs on Opus 5.6, never Fable**, whatever model this session is on. Pass
 `model` on every `start_session` call, proposal cards included: left out, the worker
 inherits this session's model. The app ignores a `model` above this session's own, so if
-this session is on a model below Opus 5.5, tell the user and start no workers. The same
+this session is on a model below Opus 5.6, tell the user and start no workers. The same
 holds for anything else you start: the `integration-reviewer` agent already runs with
 `model: opus`.
 
